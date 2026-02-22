@@ -1,7 +1,8 @@
 import "./globals.css";
 import type { ReactNode } from "react";
 import { Inter } from "next/font/google";
-import { Navbar } from "../components/Navbar";
+import { AppShell } from "../components/AppShell";
+import { ToastProvider } from "../components/ui/toast";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -13,12 +14,10 @@ export const metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={inter.className}>
-      <body className="flex flex-col min-h-screen">
-        <Navbar />
-        <main className="flex-1">{children}</main>
-        <footer className="p-4 text-center text-sm text-muted-foreground bg-white shadow-inner">
-          © {new Date().getFullYear()} CalQulate. All rights reserved.
-        </footer>
+      <body>
+        <ToastProvider>
+          <AppShell>{children}</AppShell>
+        </ToastProvider>
       </body>
     </html>
   );

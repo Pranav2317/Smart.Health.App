@@ -1,7 +1,12 @@
 "use client";
 
-import { useState, ChangeEvent, FormEvent } from "react";
+import { useMemo, useState, ChangeEvent, FormEvent } from "react";
 import { Button } from "../../components/ui/button";
+import { Badge } from "../../components/ui/badge";
+import { Modal } from "../../components/ui/modal";
+import { Skeleton } from "../../components/ui/skeleton";
+import { useToast } from "../../components/ui/toast";
+import { NutritionTable } from "../../components/NutritionTable";
 
 // Function to extract numerical values from nutrient strings
 function extractNutrientValueFromString(nutrient: string | undefined): number {
@@ -169,12 +174,22 @@ function evaluateHealth(data: any) {
 export default function UploadPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [responseData, setResponseData] = useState<any>(null);
   const [tavilyData, setTavilyData] = useState<any>(null);
   const [groqRecommendations, setGroqRecommendations] = useState<any>(null);
+  const [rawOpen, setRawOpen] = useState(false);
+  const { toast } = useToast();
   const API_URL = process.env.NEXT_PUBLIC_API_URL;
   const GROQ_API_URL = process.env.NEXT_PUBLIC_GROQ_API_URL; // Assuming you have this set in your environment variables
+
+  const health = useMemo(() => evaluateHealth(responseData), [responseData]);
+  const groqRaw = useMemo(
+    () => groqRecommendations?.choices?.[0]?.message?.content || "",
+    [groqRecommendations]
+  );
+  const groqParsed = useMemo(() => formatGroqResponse(groqRaw), [groqRaw]);
 
   function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -182,18 +197,27 @@ export default function UploadPage() {
     setSelectedFile(file);
     setPreviewUrl(URL.createObjectURL(file));
     setSuccess(false);
+    setResponseData(null);
+    setGroqRecommendations(null);
   }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!selectedFile || !API_URL) return;
+    if (!selectedFile) {
+      toast({ title: "Select an image first", description: "Choose a nutrition label photo to upload.", variant: "warning" });
+      return;
+    }
+    if (!API_URL) {
+      toast({ title: "Missing API URL", description: "NEXT_PUBLIC_API_URL is not set.", variant: "danger" });
+      return;
+    }
 
     const formData = new FormData();
     formData.append("File", selectedFile);
     
-
-
     try {
+      setIsUploading(true);
+      setSuccess(false);
       const res = await fetch(API_URL, {
         method: "POST",
         body: formData,
@@ -204,6 +228,7 @@ export default function UploadPage() {
       const data = await res.json();
       setResponseData(data);
       setSuccess(true);
+      toast({ title: "Upload complete", description: "Nutrition data extracted successfully.", variant: "success" });
 const groqData = {
   nutrients: {
     calories: data["Calories"],
@@ -284,6 +309,9 @@ const groqPrompt = `
     } catch (err) {
       console.error(err);
       setSuccess(false);
+      toast({ title: "Upload failed", description: "Please try again with a clearer photo.", variant: "danger" });
+    } finally {
+      setIsUploading(false);
     }
   }
 function extractSectionContent(response, sectionTitle) {
@@ -374,146 +402,241 @@ function formatGroqResponse(raw: string): {
 
 
 return (
-    <section className="mx-auto max-w-3xl px-6 py-12 space-y-10">
-      <div className="text-center">
-        <h1 className="text-3xl md:text-4xl font-bold text-blue-700 mb-2">Upload a Food Label</h1>
-        <p className="text-gray-600">Get instant AI insights from any nutrition label</p>
+    <section className="space-y-8">
+      <div className="rounded-2xl border border-border bg-card shadow-sm">
+        <div className="container-max py-10">
+          <div className="max-w-3xl">
+            <p className="inline-flex items-center gap-2 rounded-full border border-border bg-muted px-3 py-1 text-xs text-muted-foreground">
+              Upload
+            </p>
+            <h1 className="mt-4 text-balance font-semibold tracking-tight [font-size:clamp(1.9rem,3vw,3rem)] leading-[1.1]">
+              Upload a Food Label
+            </h1>
+            <p className="mt-3 max-w-2xl text-muted-foreground [font-size:clamp(1rem,1.4vw,1.125rem)]">
+              Get instant AI insights from any nutrition label.
+            </p>
+          </div>
+        </div>
       </div>
 
-      {/* Upload Form Card */}
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white shadow-lg rounded-xl p-8 space-y-6"
-      >
-        <div className="flex flex-col items-center gap-4">
-          <label
-            htmlFor="file-upload"
-            className="w-full flex flex-col items-center justify-center border-2 border-dashed border-blue-300 bg-blue-50 hover:bg-blue-100 rounded-xl cursor-pointer transition p-8 text-center"
-          >
-            <input
-              id="file-upload"
-              type="file"
-              accept="image/*"
-              onChange={handleFileChange}
-              className="hidden"
-            />
-            {previewUrl ? (
-              <img
-                src={previewUrl}
-                alt="Preview"
-                className="max-h-48 w-auto rounded-md shadow-md"
-              />
-            ) : (
-              <>
-                <span className="text-5xl">📤</span>
-                <p className="mt-2 text-sm text-gray-600">Upload an image here</p>
-              </>
-            )}
-          </label>
-
-          <Button
-            type="submit"
-            disabled={!selectedFile}
-            className="w-full mt-4"
-          >
-            {success ? "Uploaded ✔" : "Upload"}
-          </Button>
-        </div>
-      </form>
-
-      {/* Response & Insights */}
-      {success && responseData && (
-        <div className="bg-white shadow-xl rounded-xl p-8 space-y-8">
-          {/* Raw Response */}
-          <details className="rounded-md bg-blue-50 p-4 text-sm">
-            <summary className="cursor-pointer font-medium text-blue-700">Server Response</summary>
-            <pre className="mt-4 whitespace-pre-wrap">{JSON.stringify(responseData, null, 2)}</pre>
-          </details>
-
-          {/* Health Overview */}
-          <div>
-            <h2 className="text-xl font-semibold text-blue-700 mb-2">Health Evaluation</h2>
-            <p className="text-gray-700">{evaluateHealth(responseData).message}</p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-              {evaluateHealth(responseData).healthDetails.map((detail, idx) => (
-                <div
-                  key={idx}
-                  className={`flex items-center justify-between border rounded-lg p-3 text-sm ${
-                    detail.isHealthy ? "border-green-300 bg-green-50" : "border-red-300 bg-red-50"
-                  }`}
-                >
-                  <span>{detail.nutrient}</span>
-                  <span className={detail.isHealthy ? "text-green-600" : "text-red-600"}>
-                    {detail.message}
-                  </span>
-                </div>
-              ))}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <form onSubmit={handleSubmit} className="rounded-2xl border border-border bg-card shadow-sm">
+          <div className="border-b border-border px-6 py-4">
+            <div className="text-sm font-semibold">Upload</div>
+            <div className="mt-1 text-sm text-muted-foreground">
+              Choose a clear, well-lit photo of the nutrition label.
             </div>
-
-            {evaluateHealth(responseData).recommendations.length > 0 && (
-              <div className="mt-6">
-                <h3 className="font-semibold mb-2">Dietary Recommendations</h3>
-                <ul className="list-disc pl-5 space-y-1 text-sm text-red-600">
-                  {evaluateHealth(responseData).recommendations.map((rec, idx) => (
-                    <li key={idx}>{rec}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </div>
 
-{/* Groq recommendation */}
-     {groqRecommendations && (
-  <div className="space-y-6">
-    <h2 className="text-xl font-semibold text-blue-700">AI-Generated Nutrition Insights</h2>
+          <div className="p-6">
+            <label
+              htmlFor="file-upload"
+              className="group flex w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-background/60 p-8 text-center transition-colors hover:bg-muted/60"
+            >
+              <input
+                id="file-upload"
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+                className="sr-only"
+                aria-label="Upload a label image"
+              />
 
-    {(() => {
-      const raw = groqRecommendations?.choices?.[0]?.message?.content || "";
-      const { benefits, risks, recommendations } = formatGroqResponse(raw);
+              {previewUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={previewUrl}
+                  alt="Selected label preview"
+                  className="max-h-56 w-auto rounded-lg border border-border shadow-sm"
+                />
+              ) : (
+                <>
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-2xl" aria-hidden="true">
+                    📤
+                  </div>
+                  <div className="mt-4 text-sm font-semibold text-foreground">
+                    Click to choose an image
+                  </div>
+                  <div className="mt-1 text-sm text-muted-foreground">PNG, JPG, or WebP</div>
+                </>
+              )}
 
-      return (
-        <>
-          {benefits.length > 0 && (
-            <div>
-              <h3 className="text-green-700 font-medium mb-2">✅ Health Benefits</h3>
-              <ul className="list-disc pl-5 space-y-1 text-green-700 text-sm">
-                {benefits.map((item, i) => (
-                  <li key={i}>{item}</li>
-                ))}
-              </ul>
+              {selectedFile ? (
+                <div className="mt-4 rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
+                  Selected: <span className="font-medium text-foreground">{selectedFile.name}</span>
+                </div>
+              ) : null}
+            </label>
+
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <Button type="submit" disabled={!selectedFile || isUploading} className="w-full sm:w-auto">
+                {isUploading ? "Uploading…" : success ? "Uploaded" : "Upload"}
+              </Button>
+
+              {responseData ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="w-full sm:w-auto"
+                  onClick={() => setRawOpen(true)}
+                >
+                  View raw response
+                </Button>
+              ) : null}
+            </div>
+
+            <div className="mt-4 text-xs text-muted-foreground">
+              Tip: keep the label flat and avoid glare.
+            </div>
+          </div>
+        </form>
+
+        <div className="space-y-6">
+          {isUploading ? (
+            <div className="space-y-4">
+              <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <Skeleton className="h-4 w-40" />
+                  <Skeleton className="h-6 w-20" />
+                </div>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <Skeleton className="h-14" />
+                  <Skeleton className="h-14" />
+                  <Skeleton className="h-14" />
+                  <Skeleton className="h-14" />
+                </div>
+              </div>
+              <Skeleton className="h-64 w-full rounded-2xl" />
+            </div>
+          ) : success && responseData ? (
+            <>
+              <div className="rounded-2xl border border-border bg-card shadow-sm">
+                <div className="border-b border-border px-6 py-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="text-sm font-semibold">Health evaluation</div>
+                    <Badge variant={health.isHealthy ? "success" : "danger"}>
+                      {health.isHealthy ? "Healthy" : "Needs attention"}
+                    </Badge>
+                  </div>
+                  <div className="mt-2 text-sm text-muted-foreground">{health.message}</div>
+                </div>
+
+                <div className="p-6">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {health.healthDetails.map((detail: any, idx: number) => (
+                      <div
+                        key={idx}
+                        className="flex items-start justify-between gap-3 rounded-xl border border-border bg-background p-4"
+                      >
+                        <div>
+                          <div className="text-sm font-semibold text-foreground">{detail.nutrient}</div>
+                          <div className="mt-1 text-sm text-muted-foreground">{detail.message}</div>
+                        </div>
+                        <Badge variant={detail.isHealthy ? "success" : "danger"}>
+                          {detail.isHealthy ? "OK" : "High"}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+
+                  {health.recommendations.length > 0 ? (
+                    <div className="mt-6 rounded-xl border border-border bg-muted/40 p-4">
+                      <div className="text-sm font-semibold">Dietary recommendations</div>
+                      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                        {health.recommendations.map((rec: string, idx: number) => (
+                          <li key={idx}>{rec}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+
+              <NutritionTable title="Extracted nutrients" data={responseData} />
+
+              {groqRecommendations ? (
+                <div className="rounded-2xl border border-border bg-card shadow-sm">
+                  <div className="border-b border-border px-6 py-4">
+                    <div className="text-sm font-semibold">AI-generated nutrition insights</div>
+                    <div className="mt-1 text-sm text-muted-foreground">
+                      Summarized benefits, risks, and recommendations.
+                    </div>
+                  </div>
+
+                  <div className="grid gap-6 p-6 lg:grid-cols-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="success">Benefits</Badge>
+                        <span className="text-sm font-semibold">Health benefits</span>
+                      </div>
+                      {groqParsed.benefits.length > 0 ? (
+                        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                          {groqParsed.benefits.map((item: string, i: number) => (
+                            <li key={i}>{item}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <div className="mt-3 text-sm text-muted-foreground">No benefits detected.</div>
+                      )}
+                    </div>
+
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="danger">Risks</Badge>
+                        <span className="text-sm font-semibold">Health risks</span>
+                      </div>
+                      {groqParsed.risks.length > 0 ? (
+                        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                          {groqParsed.risks.map((item: string, i: number) => (
+                            <li key={i}>{item}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <div className="mt-3 text-sm text-muted-foreground">No risks detected.</div>
+                      )}
+                    </div>
+
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="default">Tips</Badge>
+                        <span className="text-sm font-semibold">Recommendations</span>
+                      </div>
+                      {groqParsed.recommendations.length > 0 ? (
+                        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                          {groqParsed.recommendations.map((item: string, i: number) => (
+                            <li key={i}>{item}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <div className="mt-3 text-sm text-muted-foreground">No recommendations detected.</div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+              <div className="text-sm font-semibold">No results yet</div>
+              <div className="mt-2 text-sm text-muted-foreground">
+                Upload a label image to see nutrition extraction, health evaluation, and AI insights.
+              </div>
             </div>
           )}
-
-          {risks.length > 0 && (
-            <div>
-              <h3 className="text-red-700 font-medium mb-2">⚠️ Health Risks</h3>
-              <ul className="list-disc pl-5 space-y-1 text-red-700 text-sm">
-                {risks.map((item, i) => (
-                  <li key={i}>{item}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {recommendations.length > 0 && (
-            <div>
-              <h3 className="text-blue-700 font-medium mb-2">💡 Recommendations</h3>
-              <ul className="list-disc pl-5 space-y-1 text-blue-700 text-sm">
-                {recommendations.map((item, i) => (
-                  <li key={i}>{item}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </>
-      );
-    })()}
-  </div>
-)}
-
         </div>
-      )}
+      </div>
+
+      <Modal
+        open={rawOpen}
+        onOpenChange={setRawOpen}
+        title="Server response"
+        description="Raw JSON returned by the existing backend API."
+        size="lg"
+      >
+        <pre className="max-h-[60vh] overflow-auto rounded-lg border border-border bg-background p-4 text-xs text-foreground">
+          {responseData ? JSON.stringify(responseData, null, 2) : "No data"}
+        </pre>
+      </Modal>
     </section>
   );
 }
