@@ -1,0 +1,27 @@
+
+> calqulate@0.1.0 dev
+> next dev
+
+  ▲ Next.js 14.2.3
+  - Local:        http://localhost:3002
+  - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Ready in 6.3s
+ ○ Compiling / ...
+ ✓ Compiled / in 29s (1714 modules)
+ ✓ Compiled in 2.5s (859 modules)
+ GET / 200 in 156ms
+ ○ Compiling /upload ...
+ ✓ Compiled /upload in 3.8s (1703 modules)
+   Reload env: .env.local
+ ✓ Compiled in 2.4s (1703 modules)
+   Reload env: .env.local
+ ✓ Compiled in 2.1s (1703 modules)
+ ○ Compiling /_not-found ...
+ ✓ Compiled /_not-found in 1994ms (1706 modules)
+ GET /_next/static/css/app/layout.css?v=1781901629910 404 in 2645ms
+ ✓ Compiled in 9.3s (1717 modules)
+ ○ Compiling /_not-found ...
+ ✓ Compiled /_not-found in 598ms (1706 modules)
+ GET /_next/static/css/app/layout.css?v=1781901855388 404 in 1153ms

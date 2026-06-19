@@ -1,31 +1,39 @@
 # Smart Health App - Go Backend
 
-A Go backend service that extracts nutrition facts from images using Google Cloud Vision API.
+A Go backend service that extracts nutrition facts from food-label images using Tesseract OCR.
 
 ## Prerequisites
 
 - Go 1.21 or later
-- Google Cloud account with Vision API enabled
-- Service account key file for Google Cloud Vision API
+- Tesseract installed on the server and available on `PATH`
+
+Install Tesseract:
+
+```bash
+# Ubuntu/Debian
+sudo apt-get install tesseract-ocr
+
+# macOS
+brew install tesseract
+```
+
+On Windows, install Tesseract from UB Mannheim and add the install folder to `PATH`.
 
 ## Setup
 
-1. **Set up Google Cloud credentials:**
-   ```bash
-   export GOOGLE_APPLICATION_CREDENTIALS="/path/to/your/service-account-key.json"
-   ```
+1. Install dependencies:
 
-2. **Install dependencies:**
    ```bash
    go mod tidy
    ```
 
-3. **Run the server:**
+2. Run the server:
+
    ```bash
    go run main.go
    ```
 
-   The server will start on port 5000 by default. Set the `PORT` environment variable to use a different port.
+The server starts on port `5000` by default. Set `PORT` to use a different port.
 
 ## API Endpoints
 
@@ -33,31 +41,58 @@ A Go backend service that extracts nutrition facts from images using Google Clou
 
 Extracts nutrition facts from an uploaded image.
 
-**Request:**
-- Content-Type: `multipart/form-data`
-- Body: Form field `File` containing the image file
+Request:
 
-**Response:**
+- Content-Type: `multipart/form-data`
+- Body: form field `File` containing the image file
+
+Response:
+
 ```json
 {
   "Calories": "200",
   "Total Fat": "8",
   "Protein": "5",
-  "Total Carbohydrate": "24",
-  ...
+  "Total Carbohydrate": "24"
 }
 ```
 
+### POST /ocr
+
+Extracts raw OCR text from an uploaded image.
+
+Request:
+
+- Content-Type: `multipart/form-data`
+- Body: form field `image` containing the image file
+
+Response:
+
+```json
+{
+  "text": "Nutrition Facts..."
+}
+```
+
+### GET /health
+
+Health check endpoint.
+
+## Environment Variables
+
+- `PORT` - Server port, default `5000`
+
 ## Project Structure
 
-```
+```text
 backend/
-├── main.go           # Entry point, HTTP server setup
-├── go.mod            # Go module definition
+├── main.go
+├── go.mod
 ├── handlers/
-│   └── image.go      # HTTP request handlers
+│   ├── image.go
+│   └── ocr.go
 └── utils/
-    └── nutrition.go  # Text processing and nutrition extraction
+    └── nutrition.go
 ```
 
 ## Building for Production
@@ -66,15 +101,3 @@ backend/
 go build -o server main.go
 ./server
 ```
-
-## Environment Variables
-
-- `PORT` - Server port (default: 5000)
-- `GOOGLE_APPLICATION_CREDENTIALS` - Path to Google Cloud service account key file
-
-## CORS Configuration
-
-The server is configured to accept requests from:
-- http://localhost:3000
-- https://cal-qulate.vercel.app
-- https://calqulate.ayushsharma.site

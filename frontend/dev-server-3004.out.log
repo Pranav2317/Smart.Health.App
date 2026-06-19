@@ -1,0 +1,12 @@
+
+> calqulate@0.1.0 dev
+> next dev -p 3004
+
+  ▲ Next.js 14.2.3
+  - Local:        http://localhost:3004
+  - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Ready in 9.1s
+ ○ Compiling / ...
+ ✓ Compiled / in 29.2s (1714 modules)

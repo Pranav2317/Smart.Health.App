@@ -179,9 +179,11 @@ export default function UploadPage() {
   const [responseData, setResponseData] = useState<any>(null);
   const [tavilyData, setTavilyData] = useState<any>(null);
   const [groqRecommendations, setGroqRecommendations] = useState<any>(null);
+  const [extractedText, setExtractedText] = useState("");
   const [rawOpen, setRawOpen] = useState(false);
   const { toast } = useToast();
   const API_URL = process.env.NEXT_PUBLIC_API_URL;
+  const OCR_API_URL = process.env.NEXT_PUBLIC_OCR_API_URL || API_URL?.replace(/\/process-image$/, "/ocr");
   const GROQ_API_URL = process.env.NEXT_PUBLIC_GROQ_API_URL; // Assuming you have this set in your environment variables
 
   const health = useMemo(() => evaluateHealth(responseData), [responseData]);
@@ -191,14 +193,39 @@ export default function UploadPage() {
   );
   const groqParsed = useMemo(() => formatGroqResponse(groqRaw), [groqRaw]);
 
-  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+  async function handleImageUpload(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+
     setSelectedFile(file);
     setPreviewUrl(URL.createObjectURL(file));
     setSuccess(false);
     setResponseData(null);
     setGroqRecommendations(null);
+
+    if (!OCR_API_URL) {
+      toast({ title: "Missing OCR API URL", description: "NEXT_PUBLIC_OCR_API_URL is not set.", variant: "danger" });
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("image", file);
+
+    try {
+      const response = await fetch(OCR_API_URL, {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) throw new Error("OCR request failed");
+
+      const data = await response.json();
+      console.log(data.text);
+      setExtractedText(data.text || "");
+    } catch (err) {
+      console.error(err);
+      toast({ title: "OCR failed", description: "Make sure the OCR backend is running.", variant: "danger" });
+    }
   }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -437,7 +464,7 @@ return (
                 id="file-upload"
                 type="file"
                 accept="image/*"
-                onChange={handleFileChange}
+                onChange={handleImageUpload}
                 className="sr-only"
                 aria-label="Upload a label image"
               />
@@ -488,6 +515,15 @@ return (
             <div className="mt-4 text-xs text-muted-foreground">
               Tip: keep the label flat and avoid glare.
             </div>
+
+            {extractedText ? (
+              <div className="mt-4 rounded-xl border border-border bg-background p-4">
+                <h3 className="text-sm font-semibold">Extracted Text</h3>
+                <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap text-xs text-muted-foreground">
+                  {extractedText}
+                </pre>
+              </div>
+            ) : null}
           </div>
         </form>
 

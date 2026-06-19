@@ -1,14 +1,11 @@
 services:
   - type: web
     name: smart-health-api
-    env: go
+    env: docker
     region: oregon
     plan: free
-    buildCommand: go build -o server main.go
-    startCommand: ./server
+    dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     envVars:
-      - key: GOOGLE_CREDENTIALS_JSON
-        sync: false
       - key: PORT
         value: 10000
