@@ -10,3 +10,7 @@
  ✓ Ready in 9.1s
  ○ Compiling / ...
  ✓ Compiled / in 29.2s (1714 modules)
+ GET / 200 in 30914ms
+ ✓ Compiled in 1706ms (859 modules)
+ ○ Compiling /upload ...
+ ✓ Compiled /upload in 18s (1703 modules)
