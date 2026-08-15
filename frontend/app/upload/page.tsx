@@ -299,27 +299,30 @@ const groqPrompt = `
     Provide dietary recommendations or suggestions for improvement, based on the analysis of the nutritional values.
     `;
       // Pass the response data to Tavily API for more results
-       const groqRes = await fetch(`https://api.groq.com/openai/v1/chat/completions`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${process.env.NEXT_PUBLIC_GROQ_API_URL}`,
-        },
-        body: JSON.stringify({
-            model: "llama-3.3-70b-versatile",  // same model as the curl example
-            messages: [
-            {
-                role: "user",
-                content: groqPrompt
-            },
-            ],
-        }),
+      try {
+        const groqRes = await fetch(`https://api.groq.com/openai/v1/chat/completions`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${process.env.NEXT_PUBLIC_GROQ_API_URL}`,
+          },
+          body: JSON.stringify({
+              model: "llama-3.3-70b-versatile",
+              messages: [
+              {
+                  role: "user",
+                  content: groqPrompt
+              },
+              ],
+          }),
         });
 
-      if (groqRes.ok) {
-        const groqRecommendations = await groqRes.json();
-        // console.log("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaaaaaaaaa "+groqRecommendations)
-        setGroqRecommendations(groqRecommendations);
+        if (groqRes.ok) {
+          const groqRecommendations = await groqRes.json();
+          setGroqRecommendations(groqRecommendations);
+        }
+      } catch (groqErr) {
+        console.error("Groq API error:", groqErr);
       }
 
     //   if (tavilyRes.ok) {
