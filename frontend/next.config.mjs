@@ -7,7 +7,10 @@ const nextConfig = {
   // NOTE: In Next.js 14, this key lives under "experimental". It moves to the
   // top level as "serverExternalPackages" in Next.js 15.
   experimental: {
-    serverComponentsExternalPackages: ["tesseract.js"],
+    serverComponentsExternalPackages: ["tesseract.js", "tesseract.js-core"],
+    outputFileTracingIncludes: {
+      "/api/**/*": ["./node_modules/tesseract.js-core/**/*", "./node_modules/tesseract.js/**/*"],
+    },
   },
 };
 
