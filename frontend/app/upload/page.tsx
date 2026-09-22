@@ -184,7 +184,6 @@ export default function UploadPage() {
   const { toast } = useToast();
   const API_URL = process.env.NEXT_PUBLIC_API_URL;
   const OCR_API_URL = process.env.NEXT_PUBLIC_OCR_API_URL || API_URL?.replace(/\/process-image$/, "/ocr");
-  const GROQ_API_URL = process.env.NEXT_PUBLIC_GROQ_API_URL; // Assuming you have this set in your environment variables
 
   const health = useMemo(() => evaluateHealth(responseData), [responseData]);
   const groqRaw = useMemo(
@@ -285,36 +284,14 @@ const groqData = {
     pantothenicAcid: data["Pantothenic Acid"],
   },
 };
-const groqPrompt = `
-    Based on the nutritional values: ${JSON.stringify(groqData)}, 
-    please analyze the potential health benefits, risks, and provide actionable recommendations.
-    
-    Health Benefits: 
-    List the potential health benefits based on the nutrients provided (e.g., high fiber, low sugar, etc.).
-    
-    Health Risks:
-    Identify any health risks based on high levels of certain nutrients (e.g., high sodium, sugar, etc.).
-    
-    Recommendations:
-    Provide dietary recommendations or suggestions for improvement, based on the analysis of the nutritional values.
-    `;
-      // Pass the response data to Tavily API for more results
+      // Pass the response data to our server-side insights route (keeps the Groq key off the client)
       try {
-        const groqRes = await fetch(`https://api.groq.com/openai/v1/chat/completions`, {
+        const groqRes = await fetch("/api/insights", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": `Bearer ${process.env.NEXT_PUBLIC_GROQ_API_URL}`,
           },
-          body: JSON.stringify({
-              model: "llama-3.3-70b-versatile",
-              messages: [
-              {
-                  role: "user",
-                  content: groqPrompt
-              },
-              ],
-          }),
+          body: JSON.stringify(groqData),
         });
 
         if (groqRes.ok) {

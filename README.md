@@ -88,7 +88,9 @@ Create a frontend `.env` file as needed:
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:5000/process-image
 NEXT_PUBLIC_OCR_API_URL=http://localhost:5000/ocr
-NEXT_PUBLIC_GROQ_API_URL=your_groq_api_key
+
+# Server-only: powers app/api/insights, never exposed to the browser
+GROQ_API_KEY=your_groq_api_key
 ```
 
 The frontend starts at `http://localhost:3000`.
@@ -125,7 +127,7 @@ Import the `frontend` folder on Vercel and set:
 
 - `NEXT_PUBLIC_API_URL` - your Render backend `/process-image` URL
 - `NEXT_PUBLIC_OCR_API_URL` - your Render backend `/ocr` URL
-- `NEXT_PUBLIC_GROQ_API_URL` - your Groq API key
+- `GROQ_API_KEY` - your Groq API key (server-only, do not prefix with `NEXT_PUBLIC_`)
 
 ## How It Works
 
